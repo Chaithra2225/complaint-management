@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Complaint Management System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>ComplainCare</h1>
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#about">About</a>
+            <a href="#features">Features</a>
+            <a href="#contact">Submit Complaint</a>
+            <a href="#track">Track Complaint</a>
+        </nav>
+    </header>
+
+    <section id="home">
+        <h2>Welcome to ComplainCare</h2>
+        <p>Making our community better together.</p>
+    </section>
+
+    <section id="about">
+        <h2>About Our System</h2>
+        <p>
+            Our Community Complaint Management System
+            helps citizens report problems and get solutions.
+        </p>
+    </section>
+
+    <section id="features">
+        <h2>Our Features</h2>
+        <p>Submit problems, track complaints and help
+        create a cleaner and safer community.</p>
+    </section>
+
+    <section id="contact">
+        <h2>Submit Your Complaint</h2>
+
+        <form>
+            <input type="text"
+                   placeholder="Enter Complaint Title"
+                   required>
+
+            <input type="text"
+                   placeholder="Enter Your Name"
+                   required>
+
+            <textarea
+                placeholder="Describe your problem"
+                required></textarea>
+
+            <button type="submit">
+                Submit Complaint
+            </button>
+        </form>
+    </section>
+
+    <section id="track">
+        <h2>Track Your Complaint</h2>
+
+        <input type="text"
+               id="searchComplaint"
+               placeholder="Enter Complaint ID">
+
+        <button onclick="trackComplaint()">
+            Track Complaint
+        </button>
+
+        <div id="trackResult"></div>
+    </section>
+
+    <section id="admin">
+        <h2>Admin Dashboard</h2>
+        <div id="adminComplaints"></div>
+    </section>
+
+    <section id="submittedComplaints">
+        <h2>Submitted Complaints</h2>
+        <div id="complaintList"></div>
+    </section>
+
+    <footer>
+        <p>© 2026 ComplainCare. All Rights Reserved.</p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
