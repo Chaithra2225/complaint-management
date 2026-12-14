@@ -4,10 +4,12 @@ const fs = require("fs");
 const path = require("path");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+const VALID_STATUSES = ["Pending", "In Progress", "Resolved"];
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static(__dirname));
 
 const DATA_FILE = path.join(__dirname, "complaints.json");
 
@@ -29,7 +31,7 @@ app.get("/api/complaints", (req, res) => {
 
 // Submit a complaint
 app.post("/api/complaints", (req, res) => {
-	const { title, name, description } = req.body;
+	const { title, name, description, category, priority } = req.body;
 
 	if (!title || !name || !description) {
 		return res.status(400).json({
@@ -41,10 +43,13 @@ app.post("/api/complaints", (req, res) => {
 
 	const complaint = {
 		id: "CMP-" + Date.now(),
-		title,
-		name,
-		description,
-		status: "Pending"
+		title: String(title).trim(),
+		name: String(name).trim(),
+		description: String(description).trim(),
+		category: category ? String(category).trim() : "General",
+		priority: priority ? String(priority).trim() : "Medium",
+		status: "Pending",
+		createdAt: new Date().toISOString()
 	};
 
 	complaints.push(complaint);
@@ -67,12 +72,40 @@ app.put("/api/complaints/:id", (req, res) => {
 		});
 	}
 
-	complaint.status = req.body.status;
+	const { status } = req.body;
+	if (!VALID_STATUSES.includes(status)) {
+		return res.status(400).json({
+			message: "Invalid status value"
+		});
+	}
+
+	complaint.status = status;
+	complaint.updatedAt = new Date().toISOString();
 	saveComplaints(complaints);
 
 	res.json({
 		message: "Status updated successfully",
 		complaint
+	});
+});
+
+// Delete a complaint
+app.delete("/api/complaints/:id", (req, res) => {
+	const complaints = getComplaints();
+	const index = complaints.findIndex(c => c.id === req.params.id);
+
+	if (index === -1) {
+		return res.status(404).json({
+			message: "Complaint not found"
+		});
+	}
+
+	const [removed] = complaints.splice(index, 1);
+	saveComplaints(complaints);
+
+	res.json({
+		message: "Complaint deleted successfully",
+		complaint: removed
 	});
 });
 
