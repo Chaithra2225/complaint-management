@@ -354,6 +354,23 @@ function setupFiltersAndSearch() {
       searchQuery = event.target.value.trim();
       displayComplaints();
     });
+
+    document.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        globalSearch.focus();
+      }
+    });
+  }
+
+  const refreshBtn = document.getElementById("refreshBtn");
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", async () => {
+      await loadComplaints();
+      if (window.ComplainDashboard) {
+        window.ComplainDashboard.showToast("Complaints refreshed", "info");
+      }
+    });
   }
 
   const trackInput = document.getElementById("searchComplaint");
