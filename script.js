@@ -236,6 +236,11 @@ function displayAdminComplaints() {
 
     admin.replaceChildren();
 
+    if (complaints.length === 0) {
+        admin.textContent = "No complaints available.";
+        return;
+    }
+
     complaints.forEach(complaint => {
         const card = document.createElement("div");
 
@@ -248,11 +253,20 @@ function displayAdminComplaints() {
         const id = document.createElement("p");
         id.textContent = "ID: " + complaint.id;
 
+        const desc = document.createElement("p");
+        desc.textContent = "Description: " + complaint.description;
+
         const status = document.createElement("p");
         status.textContent = "Current Status: " + complaint.status;
 
-        const select = document.createElement("select");
+        // Handler info display
+        const handlerInfo = document.createElement("p");
+        handlerInfo.textContent = complaint.handlerName
+            ? "Handled By: " + complaint.handlerName + " (" + complaint.handlerEmail + ")"
+            : "Handled By: Not assigned";
 
+        // Status selector
+        const select = document.createElement("select");
         ["Pending", "In Progress", "Resolved"].forEach(value => {
             const option = document.createElement("option");
             option.value = value;
@@ -261,20 +275,40 @@ function displayAdminComplaints() {
             select.appendChild(option);
         });
 
+        // Handler name input
+        const handlerNameInput = document.createElement("input");
+        handlerNameInput.type = "text";
+        handlerNameInput.placeholder = "Handler Name";
+        handlerNameInput.value = complaint.handlerName || "";
+
+        // Handler email input
+        const handlerEmailInput = document.createElement("input");
+        handlerEmailInput.type = "email";
+        handlerEmailInput.placeholder = "Handler Email";
+        handlerEmailInput.value = complaint.handlerEmail || "";
+
         const button = document.createElement("button");
-        button.textContent = "Update Status";
+        button.textContent = "Update";
 
         button.addEventListener("click", async function() {
+            const handlerName = handlerNameInput.value.trim();
+            const handlerEmail = handlerEmailInput.value.trim();
+
+            if ((handlerName || handlerEmail) && (!handlerName || !handlerEmail)) {
+                alert("Please enter both handler name and email, or leave both empty.");
+                return;
+            }
+
             try {
                 const response = await fetch(
                     API_URL + "/" + encodeURIComponent(complaint.id),
                     {
                         method: "PUT",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
+                        headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
-                            status: select.value
+                            status: select.value,
+                            handlerName,
+                            handlerEmail
                         })
                     }
                 );
@@ -286,15 +320,14 @@ function displayAdminComplaints() {
                 }
 
                 await loadComplaints();
-                alert("Complaint status updated!");
+                alert("Complaint updated successfully!");
 
             } catch (error) {
                 alert("Error: " + error.message);
             }
         });
 
-        card.append(heading, name, id, status, select, button);
-
+        card.append(heading, name, id, desc, status, handlerInfo, select, handlerNameInput, handlerEmailInput, button);
         admin.appendChild(card);
     });
 }

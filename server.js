@@ -56,7 +56,7 @@ app.post("/api/complaints", (req, res) => {
 	});
 });
 
-// Update complaint status
+// Update complaint status and assigned handler
 app.put("/api/complaints/:id", (req, res) => {
 	const complaints = getComplaints();
 	const complaint = complaints.find(c => c.id === req.params.id);
@@ -67,11 +67,22 @@ app.put("/api/complaints/:id", (req, res) => {
 		});
 	}
 
-	complaint.status = req.body.status;
+	if (req.body.status !== undefined) {
+		complaint.status = req.body.status;
+	}
+
+	if (req.body.handlerName !== undefined) {
+		complaint.handlerName = req.body.handlerName;
+	}
+
+	if (req.body.handlerEmail !== undefined) {
+		complaint.handlerEmail = req.body.handlerEmail;
+	}
+
 	saveComplaints(complaints);
 
 	res.json({
-		message: "Status updated successfully",
+		message: "Complaint updated successfully",
 		complaint
 	});
 });
