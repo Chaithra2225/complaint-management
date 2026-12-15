@@ -1,23 +1,24 @@
 {
   "name": "community-complaint-management-system",
   "version": "1.0.0",
-  "description": "",
+  "description": "ComplainCare — Community Complaint Management Dashboard with Dark & Light themes",
   "main": "script.js",
   "scripts": {
+    "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/senthil-prog/Community-Complaint-Management-System.git"
+    "url": "git+https://github.com/chandanashivakumar1916-cyber/complaint-management.git"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": ["complaint-management", "dashboard", "express", "dark-theme", "light-theme"],
+  "author": "chinmayi",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/senthil-prog/Community-Complaint-Management-System/issues"
+    "url": "https://github.com/chandanashivakumar1916-cyber/complaint-management/issues"
   },
-  "homepage": "https://github.com/senthil-prog/Community-Complaint-Management-System#readme",
+  "homepage": "https://github.com/chandanashivakumar1916-cyber/complaint-management#readme",
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^5.3.0"

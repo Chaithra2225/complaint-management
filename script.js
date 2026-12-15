@@ -1,366 +1,504 @@
+/* ==========================================================================
+   ComplainCare Core Application Logic & API Integration
+   ========================================================================== */
 
-const API_URL = "http://localhost:3000/api/complaints";
+const API_URL =
+  window.location.port === "3000"
+    ? "/api/complaints"
+    : "http://localhost:3000/api/complaints";
 
 let complaints = [];
+let activeFilter = "All";
+let searchQuery = "";
 
-// Create the submitted complaints section
-function createComplaintSection() {
-    let section = document.getElementById("submittedComplaints");
+const VALID_STATUSES = ["Pending", "In Progress", "Resolved"];
 
-    if (!section) {
-        section = document.createElement("section");
-        section.id = "submittedComplaints";
-        section.innerHTML = `
-            <h2>Submitted Complaints</h2>
-            <div id="complaintList"></div>
-        `;
-
-        document.getElementById("contact")
-            .insertAdjacentElement("afterend", section);
-    }
+function getStatusClass(status) {
+  if (status === "In Progress") return "in-progress";
+  if (status === "Resolved") return "resolved";
+  return "pending";
 }
 
-// Display all complaints
-function displayComplaints() {
-    const list = document.getElementById("complaintList");
-    if (!list) return;
+function createStatusBadge(status) {
+  const badge = document.createElement("span");
+  badge.className = `status-badge ${getStatusClass(status)}`;
+  badge.textContent = status;
+  return badge;
+}
 
-    list.replaceChildren();
+function getFilteredComplaints() {
+  return complaints.filter((item) => {
+    const matchesStatus =
+      activeFilter === "All" || item.status === activeFilter;
 
-    if (complaints.length === 0) {
-        list.textContent = "No complaints submitted yet.";
-        return;
-    }
+    if (!searchQuery) return matchesStatus;
 
-    complaints.forEach(complaint => {
-        const card = document.createElement("div");
+    const q = searchQuery.toLowerCase();
+    const matchesQuery =
+      (item.id || "").toLowerCase().includes(q) ||
+      (item.title || "").toLowerCase().includes(q) ||
+      (item.name || "").toLowerCase().includes(q) ||
+      (item.description || "").toLowerCase().includes(q) ||
+      (item.category || "").toLowerCase().includes(q);
 
-        const heading = document.createElement("h3");
-        heading.textContent = complaint.title;
+    return matchesStatus && matchesQuery;
+  });
+}
 
-        const id = document.createElement("p");
-        id.textContent = "Complaint ID: " + complaint.id;
+function buildComplaintCard(complaint, { isAdmin = false } = {}) {
+  const card = document.createElement("article");
+  card.className = "complaint-card";
 
-        const name = document.createElement("p");
-        name.textContent = "Name: " + complaint.name;
+  const top = document.createElement("div");
+  top.className = "card-top";
 
-        const description = document.createElement("p");
-        description.textContent = "Description: " + complaint.description;
+  const idBadge = document.createElement("span");
+  idBadge.className = "complaint-id";
+  idBadge.textContent = complaint.id;
 
-        const status = document.createElement("p");
-        status.textContent = "Status: " + complaint.status;
+  top.append(idBadge, createStatusBadge(complaint.status));
 
-        card.append(id, heading, name, description, status);
-        list.appendChild(card);
+  const body = document.createElement("div");
+
+  const title = document.createElement("h4");
+  title.className = "card-title";
+  title.textContent = complaint.title;
+
+  const desc = document.createElement("p");
+  desc.className = "card-desc";
+  desc.textContent = complaint.description;
+
+  body.append(title, desc);
+
+  const meta = document.createElement("div");
+  meta.className = "card-meta";
+
+  const reporter = document.createElement("span");
+  reporter.textContent = `By ${complaint.name}`;
+
+  const chips = document.createElement("div");
+  chips.style.display = "flex";
+  chips.style.gap = "6px";
+
+  const catChip = document.createElement("span");
+  catChip.className = "tag-chip";
+  catChip.textContent = complaint.category || "General";
+  chips.appendChild(catChip);
+
+  if (complaint.priority) {
+    const priChip = document.createElement("span");
+    priChip.className = "tag-chip";
+    priChip.textContent = complaint.priority;
+    chips.appendChild(priChip);
+  }
+
+  meta.append(reporter, chips);
+  card.append(top, body, meta);
+
+  if (isAdmin) {
+    const handlerInfo = document.createElement("p");
+    handlerInfo.className = "card-desc";
+    handlerInfo.textContent = complaint.handlerName
+      ? `Handled by: ${complaint.handlerName} (${complaint.handlerEmail || "no email"})`
+      : "Handled by: Not assigned";
+    card.appendChild(handlerInfo);
+
+    const controls = document.createElement("div");
+    controls.className = "admin-controls";
+
+    const select = document.createElement("select");
+    select.className = "form-control";
+    select.setAttribute("aria-label", `Status for ${complaint.title}`);
+
+    VALID_STATUSES.forEach((value) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      option.selected = value === complaint.status;
+      select.appendChild(option);
     });
-}
 
-// Load complaints from backend
-async function loadComplaints() {
-    try {
-        const response = await fetch(API_URL);
+    const handlerNameInput = document.createElement("input");
+    handlerNameInput.type = "text";
+    handlerNameInput.className = "form-control";
+    handlerNameInput.placeholder = "Handler name";
+    handlerNameInput.value = complaint.handlerName || "";
+    handlerNameInput.setAttribute("aria-label", `Handler name for ${complaint.title}`);
 
-        if (!response.ok) {
-            throw new Error("Unable to load complaints.");
-        }
+    const handlerEmailInput = document.createElement("input");
+    handlerEmailInput.type = "email";
+    handlerEmailInput.className = "form-control";
+    handlerEmailInput.placeholder = "Handler email";
+    handlerEmailInput.value = complaint.handlerEmail || "";
+    handlerEmailInput.setAttribute("aria-label", `Handler email for ${complaint.title}`);
 
-        complaints = await response.json();
-
-        displayComplaints();
-        async function displayAdminComplaints() {
-    const adminList = document.getElementById("adminList");
-
-    if (!adminList) return;
-
-    adminList.innerHTML = "";
-
-    complaints.forEach(complaint => {
-        const card = document.createElement("div");
-
-        card.innerHTML = `
-            <h3>${complaint.title}</h3>
-            <p>Name: ${complaint.name}</p>
-            <p>ID: ${complaint.id}</p>
-            <p>Description: ${complaint.description}</p>
-            <p>Current Status: ${complaint.status}</p>
-
-            <select id="status-${complaint.id}">
-                <option value="Pending">Pending</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Resolved">Resolved</option>
-            </select>
-
-            <button class="update-status">Update Status</button>
-        `;
-
-        const select = card.querySelector("select");
-        select.value = complaint.status;
-
-        card.querySelector("button").addEventListener("click", async () => {
-            const newStatus = select.value;
-
-            try {
-                const response = await fetch(
-                    `${API_URL}/${complaint.id}`,
-                    {
-                        method: "PUT",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({ status: newStatus })
-                    }
-                );
-
-                if (!response.ok) throw new Error("Update failed");
-
-                await loadComplaints();
-                alert("Complaint status updated!");
-            } catch (error) {
-                alert("Unable to update status.");
-                console.error(error);
-            }
-        });
-
-        adminList.appendChild(card);
-    });
-}
-
-    } catch (error) {
-        console.error(error);
-        alert("Cannot connect to backend. Check whether your server is running.");
-    }
-}
-
-// Submit a new complaint
-function setupComplaintForm() {
-    const form = document.querySelector("#contact form");
-
-    if (!form) {
-        console.error("Complaint form not found.");
-        return;
-    }
-
-    form.addEventListener("submit", async function(event) {
-        event.preventDefault();
-
-        const fields = form.querySelectorAll(
-            "input:not([type='hidden']), textarea"
-        );
-
-        const values = Array.from(fields).map(field => field.value.trim());
-
-        if (values.length < 3 || values.some(value => !value)) {
-            alert("Please fill in all complaint details.");
-            return;
-        }
-
-        const complaintData = {
-            title: values[0],
-            name: values[1],
-            description: values[2]
-        };
-
-        try {
-            const response = await fetch(API_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(complaintData)
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.message || "Submission failed.");
-            }
-
-            await loadComplaints();
-
-            alert(
-                "Complaint submitted successfully!\nYour Complaint ID: " +
-                result.complaint.id
-            );
-
-            form.reset();
-
-        } catch (error) {
-            alert("Error: " + error.message);
-        }
-    });
-}
-
-// Track complaint using Complaint ID
-window.trackComplaint = function() {
-    const searchBox = document.getElementById("searchComplaint");
-    const result = document.getElementById("trackResult");
-
-    const enteredID = searchBox.value.trim().toUpperCase();
-
-    result.replaceChildren();
-
-    if (!enteredID) {
-        result.textContent = "Please enter a Complaint ID.";
-        return;
-    }
-
-    const complaint = complaints.find(
-        item => item.id.toUpperCase() === enteredID
+    const updateBtn = document.createElement("button");
+    updateBtn.type = "button";
+    updateBtn.className = "btn btn-primary";
+    updateBtn.textContent = "Update";
+    updateBtn.addEventListener("click", () =>
+      updateComplaint(complaint.id, {
+        status: select.value,
+        handlerName: handlerNameInput.value.trim(),
+        handlerEmail: handlerEmailInput.value.trim(),
+      })
     );
 
-    if (!complaint) {
-        result.textContent = "Complaint not found!";
-        return;
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "btn btn-danger-ghost";
+    deleteBtn.textContent = "Delete";
+    deleteBtn.addEventListener("click", () => deleteComplaint(complaint.id));
+
+    controls.append(select, handlerNameInput, handlerEmailInput, updateBtn, deleteBtn);
+    card.appendChild(controls);
+  }
+
+  return card;
+}
+
+function displayComplaints() {
+  const list = document.getElementById("complaintList");
+  const countChip = document.getElementById("visibleCountChip");
+  if (!list) return;
+
+  const filtered = getFilteredComplaints();
+  if (countChip) {
+    countChip.textContent = `${filtered.length} showing`;
+  }
+
+  list.replaceChildren();
+
+  if (filtered.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent =
+      complaints.length === 0
+        ? "No complaints submitted yet. Use the form above to file the first report."
+        : "No complaints match your current filter or search query.";
+    list.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach((complaint) => {
+    list.appendChild(buildComplaintCard(complaint, { isAdmin: false }));
+  });
+}
+
+function displayAdminComplaints() {
+  const admin = document.getElementById("adminComplaints");
+  if (!admin) return;
+
+  admin.replaceChildren();
+
+  if (complaints.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "No complaints available for admin review.";
+    admin.appendChild(empty);
+    return;
+  }
+
+  complaints.forEach((complaint) => {
+    admin.appendChild(buildComplaintCard(complaint, { isAdmin: true }));
+  });
+}
+
+function renderAllViews() {
+  displayComplaints();
+  displayAdminComplaints();
+  if (window.ComplainDashboard) {
+    window.ComplainDashboard.updateAnalytics(complaints);
+  }
+}
+
+async function loadComplaints() {
+  try {
+    const response = await fetch(API_URL);
+    if (!response.ok) {
+      throw new Error("Unable to load complaints.");
     }
 
-    const details = [
-        "Complaint ID: " + complaint.id,
-        "Title: " + complaint.title,
-        "Name: " + complaint.name,
-        "Description: " + complaint.description,
-        "Status: " + complaint.status
-    ];
+    complaints = await response.json();
+    renderAllViews();
 
-    details.forEach(detail => {
-        const p = document.createElement("p");
-        p.textContent = detail;
-        result.appendChild(p);
+    if (window.ComplainDashboard) {
+      window.ComplainDashboard.setServerStatus(true, "API Connected");
+    }
+  } catch (error) {
+    console.error(error);
+    if (window.ComplainDashboard) {
+      window.ComplainDashboard.setServerStatus(false, "Server Offline");
+      window.ComplainDashboard.showToast(
+        "Cannot connect to backend. Start server with: npm start",
+        "error"
+      );
+    }
+  }
+}
+
+async function updateComplaint(id, payload) {
+  const { status, handlerName = "", handlerEmail = "" } = payload;
+
+  if ((handlerName || handlerEmail) && (!handlerName || !handlerEmail)) {
+    if (window.ComplainDashboard) {
+      window.ComplainDashboard.showToast(
+        "Please enter both handler name and email, or leave both empty.",
+        "error"
+      );
+    }
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status, handlerName, handlerEmail }),
     });
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || "Update failed.");
+    }
+
+    await loadComplaints();
+    if (window.ComplainDashboard) {
+      window.ComplainDashboard.showToast(
+        `Updated ${id} successfully`,
+        "success"
+      );
+    }
+  } catch (error) {
+    if (window.ComplainDashboard) {
+      window.ComplainDashboard.showToast(error.message, "error");
+    }
+  }
+}
+
+async function deleteComplaint(id) {
+  try {
+    const response = await fetch(`${API_URL}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || "Delete failed.");
+    }
+
+    await loadComplaints();
+    if (window.ComplainDashboard) {
+      window.ComplainDashboard.showToast(`Removed complaint ${id}`, "info");
+    }
+  } catch (error) {
+    if (window.ComplainDashboard) {
+      window.ComplainDashboard.showToast(error.message, "error");
+    }
+  }
+}
+
+function setupComplaintForm() {
+  const form =
+    document.getElementById("complaintForm") ||
+    document.querySelector("#contact form");
+
+  if (!form) {
+    console.error("Complaint form not found.");
+    return;
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const titleEl = document.getElementById("complaintTitle");
+    const nameEl = document.getElementById("reporterName");
+    const descEl = document.getElementById("complaintDescription");
+    const categoryEl = document.getElementById("complaintCategory");
+    const priorityEl = document.getElementById("complaintPriority");
+
+    const title = titleEl ? titleEl.value.trim() : "";
+    const name = nameEl ? nameEl.value.trim() : "";
+    const description = descEl ? descEl.value.trim() : "";
+    const category = categoryEl ? categoryEl.value : "General";
+    const priority = priorityEl ? priorityEl.value : "Medium";
+
+    if (!title || !name || !description) {
+      if (window.ComplainDashboard) {
+        window.ComplainDashboard.showToast(
+          "Please fill in title, name, and description.",
+          "error"
+        );
+      }
+      return;
+    }
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, name, description, category, priority }),
+      });
+
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || "Submission failed.");
+      }
+
+      await loadComplaints();
+      form.reset();
+
+      const searchBox = document.getElementById("searchComplaint");
+      if (searchBox && result.complaint && result.complaint.id) {
+        searchBox.value = result.complaint.id;
+        window.trackComplaint();
+      }
+
+      if (window.ComplainDashboard) {
+        window.ComplainDashboard.showToast(
+          `Complaint submitted! ID: ${result.complaint.id}`,
+          "success"
+        );
+      }
+    } catch (error) {
+      if (window.ComplainDashboard) {
+        window.ComplainDashboard.showToast(error.message, "error");
+      }
+    }
+  });
+}
+
+function setupFiltersAndSearch() {
+  const filterContainer = document.getElementById("statusFilters");
+  if (filterContainer) {
+    filterContainer.addEventListener("click", (event) => {
+      const btn = event.target.closest(".filter-pill");
+      if (!btn) return;
+
+      filterContainer
+        .querySelectorAll(".filter-pill")
+        .forEach((pill) => pill.classList.remove("active"));
+      btn.classList.add("active");
+
+      activeFilter = btn.dataset.filter || "All";
+      displayComplaints();
+    });
+  }
+
+  const globalSearch = document.getElementById("globalSearch");
+  if (globalSearch) {
+    globalSearch.addEventListener("input", (event) => {
+      searchQuery = event.target.value.trim();
+      displayComplaints();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        globalSearch.focus();
+      }
+    });
+  }
+
+  const refreshBtn = document.getElementById("refreshBtn");
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", async () => {
+      await loadComplaints();
+      if (window.ComplainDashboard) {
+        window.ComplainDashboard.showToast("Complaints refreshed", "info");
+      }
+    });
+  }
+
+  const trackInput = document.getElementById("searchComplaint");
+  if (trackInput) {
+    trackInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        window.trackComplaint();
+      }
+    });
+  }
+}
+
+window.trackComplaint = function () {
+  const searchBox = document.getElementById("searchComplaint");
+  const result = document.getElementById("trackResult");
+  if (!searchBox || !result) return;
+
+  const enteredID = searchBox.value.trim().toUpperCase();
+  result.replaceChildren();
+
+  if (!enteredID) {
+    const msg = document.createElement("div");
+    msg.className = "track-empty";
+    msg.textContent = "Please enter a Complaint ID to search.";
+    result.appendChild(msg);
+    return;
+  }
+
+  const complaint = complaints.find(
+    (item) => (item.id || "").toUpperCase() === enteredID
+  );
+
+  if (!complaint) {
+    const msg = document.createElement("div");
+    msg.className = "track-empty";
+    msg.textContent = `No complaint found with ID "${enteredID}".`;
+    result.appendChild(msg);
+    return;
+  }
+
+  const header = document.createElement("div");
+  header.className = "card-top";
+
+  const idSpan = document.createElement("span");
+  idSpan.className = "complaint-id";
+  idSpan.textContent = complaint.id;
+
+  header.append(idSpan, createStatusBadge(complaint.status));
+
+  const title = document.createElement("h4");
+  title.className = "card-title";
+  title.style.marginTop = "12px";
+  title.textContent = complaint.title;
+
+  const desc = document.createElement("p");
+  desc.className = "card-desc";
+  desc.textContent = complaint.description;
+
+  const stepper = document.createElement("div");
+  stepper.className = "stepper";
+
+  const currentIdx = Math.max(0, VALID_STATUSES.indexOf(complaint.status));
+  VALID_STATUSES.forEach((stepName, index) => {
+    const pill = document.createElement("div");
+    pill.className = "step-pill";
+    if (index < currentIdx || complaint.status === "Resolved") {
+      pill.classList.add("done");
+    } else if (index === currentIdx) {
+      pill.classList.add("current");
+    }
+    pill.textContent = stepName;
+    stepper.appendChild(pill);
+  });
+
+  const reporter = document.createElement("p");
+  reporter.className = "panel-subtitle";
+  reporter.textContent = `Submitted by ${complaint.name} • Category: ${
+    complaint.category || "General"
+  }`;
+
+  result.append(header, title, desc, stepper, reporter);
 };
 
-// Admin dashboard
-function displayAdminComplaints() {
-    const admin = document.getElementById("adminComplaints");
+document.addEventListener("DOMContentLoaded", async () => {
+  if (window.ComplainDashboard) {
+    window.ComplainDashboard.initThemeToggle();
+    window.ComplainDashboard.initNavigation();
+  }
 
-    if (!admin) return;
-
-    admin.replaceChildren();
-
-    if (complaints.length === 0) {
-        admin.textContent = "No complaints available.";
-        return;
-    }
-
-    complaints.forEach(complaint => {
-        const card = document.createElement("div");
-
-        const heading = document.createElement("h3");
-        heading.textContent = complaint.title;
-
-        const name = document.createElement("p");
-        name.textContent = "Name: " + complaint.name;
-
-        const id = document.createElement("p");
-        id.textContent = "ID: " + complaint.id;
-
-        const desc = document.createElement("p");
-        desc.textContent = "Description: " + complaint.description;
-
-        const status = document.createElement("p");
-        status.textContent = "Current Status: " + complaint.status;
-
-        // Handler info display
-        const handlerInfo = document.createElement("p");
-        handlerInfo.textContent = complaint.handlerName
-            ? "Handled By: " + complaint.handlerName + " (" + complaint.handlerEmail + ")"
-            : "Handled By: Not assigned";
-
-        // Status selector
-        const select = document.createElement("select");
-        ["Pending", "In Progress", "Resolved"].forEach(value => {
-            const option = document.createElement("option");
-            option.value = value;
-            option.textContent = value;
-            option.selected = value === complaint.status;
-            select.appendChild(option);
-        });
-
-        // Handler name input
-        const handlerNameInput = document.createElement("input");
-        handlerNameInput.type = "text";
-        handlerNameInput.placeholder = "Handler Name";
-        handlerNameInput.value = complaint.handlerName || "";
-
-        // Handler email input
-        const handlerEmailInput = document.createElement("input");
-        handlerEmailInput.type = "email";
-        handlerEmailInput.placeholder = "Handler Email";
-        handlerEmailInput.value = complaint.handlerEmail || "";
-
-        const button = document.createElement("button");
-        button.textContent = "Update";
-
-        button.addEventListener("click", async function() {
-            const handlerName = handlerNameInput.value.trim();
-            const handlerEmail = handlerEmailInput.value.trim();
-
-            if ((handlerName || handlerEmail) && (!handlerName || !handlerEmail)) {
-                alert("Please enter both handler name and email, or leave both empty.");
-                return;
-            }
-
-            try {
-                const response = await fetch(
-                    API_URL + "/" + encodeURIComponent(complaint.id),
-                    {
-                        method: "PUT",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            status: select.value,
-                            handlerName,
-                            handlerEmail
-                        })
-                    }
-                );
-
-                const result = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(result.message || "Update failed.");
-                }
-
-                await loadComplaints();
-                alert("Complaint updated successfully!");
-
-            } catch (error) {
-                alert("Error: " + error.message);
-            }
-        });
-
-        card.append(heading, name, id, desc, status, handlerInfo, select, handlerNameInput, handlerEmailInput, button);
-        admin.appendChild(card);
-    });
-}
-
-// Start the website
-document.addEventListener("DOMContentLoaded", async function() {
-    createComplaintSection();
-    setupComplaintForm();
-    await loadComplaints();
+  setupComplaintForm();
+  setupFiltersAndSearch();
+  await loadComplaints();
 });
-function displayAdminComplaints() {
-    const adminList = document.getElementById("adminComplaints");
-
-    if (!adminList) return;
-
-    adminList.innerHTML = "";
-
-    if (complaints.length === 0) {
-        adminList.textContent = "No complaints available.";
-        return;
-    }
-
-    complaints.forEach(complaint => {
-        const card = document.createElement("div");
-
-        card.innerHTML = `
-            <h3>${complaint.title}</h3>
-            <p>Name: ${complaint.name}</p>
-            <p>ID: ${complaint.id}</p>
-            <p>Description: ${complaint.description}</p>
-            <p>Status: ${complaint.status}</p>
-        `;
-
-        adminList.appendChild(card);
-    });
-}

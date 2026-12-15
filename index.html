@@ -1,95 +1,346 @@
-<!DOCTYPE html>
-<html lang="en">
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Community Complaint Management System</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ComplainCare - Community Complaint Management Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply saved theme immediately to prevent flash
+    (function () {
+      try {
+        var saved = localStorage.getItem("complaincare-theme");
+        var preferred = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", saved || preferred);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
 </head>
-
 <body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <header>
-        <h1>ComplainCare</h1>
-        <nav>
-            <a href="#home">Home</a>
-            <a href="#about">About</a>
-            <a href="#features">Features</a>
-            <a href="#contact">Submit Complaint</a>
-            <a href="#track">Track Complaint</a>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Dashboard Navigation">
+      <div>
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>ComplainCare</h1>
+            <span>Civic Issue Portal</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a href="#home" class="nav-item active" data-section="home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            Overview
+          </a>
+          <a href="#contact" class="nav-item" data-section="contact">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            Submit Complaint
+          </a>
+          <a href="#track" class="nav-item" data-section="track">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            Track Status
+          </a>
+          <a href="#submittedComplaints" class="nav-item" data-section="submittedComplaints">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+            All Complaints
+          </a>
+          <a href="#admin" class="nav-item" data-section="admin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            Admin Console
+          </a>
         </nav>
-    </header>
+      </div>
 
-    <section id="home">
-        <h2>Welcome to ComplainCare</h2>
-        <p>Making our community better together.</p>
-    </section>
+      <div class="sidebar-footer">
+        <div class="server-status-pill" id="serverStatusPill">
+          <span class="status-dot" id="serverStatusDot"></span>
+          <span id="serverStatusText">Connecting to API...</span>
+        </div>
+      </div>
+    </aside>
 
-    <section id="about">
-        <h2>About Our System</h2>
-        <p>
-            Our Community Complaint Management System
-            helps citizens report problems and get solutions.
-        </p>
-    </section>
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Sticky Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="topbar-title">
+            <h2>Complaint Dashboard</h2>
+            <p>Monitor, track, and resolve community issues in real time</p>
+          </div>
+        </div>
 
-    <section id="features">
-        <h2>Our Features</h2>
-        <p>Submit problems, track complaints and help
-        create a cleaner and safer community.</p>
-    </section>
+        <div class="topbar-actions">
+          <div class="search-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="globalSearch" placeholder="Search complaints or ID..." aria-label="Search complaints">
+          </div>
 
-    <section id="contact">
-        <h2>Submit Your Complaint</h2>
+          <button type="button" class="btn btn-secondary" id="refreshBtn" aria-label="Refresh complaints" title="Refresh complaints">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          </button>
 
-        <form>
-            <input type="text"
-                   placeholder="Enter Complaint Title"
-                   required>
+          <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle color theme">
+            <span id="themeIcon" aria-hidden="true"></span>
+            <span id="themeLabel">Light Mode</span>
+          </button>
 
-            <input type="text"
-                   placeholder="Enter Your Name"
-                   required>
+          <a href="#contact" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span>New Complaint</span>
+          </a>
+        </div>
+      </header>
 
-            <textarea
-                placeholder="Describe your problem"
-                required></textarea>
+      <main class="dashboard-body">
+        <!-- Hero Overview Banner -->
+        <section id="home" class="hero-banner">
+          <div class="hero-content">
+            <div class="hero-badge">Community Operations Center</div>
+            <h2>Making our community better, faster, and transparent.</h2>
+            <p>Submit neighborhood issues, track live resolution progress with your Complaint ID, and manage status updates from one unified dashboard.</p>
+          </div>
+          <div class="hero-actions">
+            <a href="#contact" class="btn btn-primary">Report an Issue</a>
+            <a href="#track" class="btn btn-secondary">Track by ID</a>
+          </div>
+        </section>
 
-            <button type="submit">
-                Submit Complaint
-            </button>
-        </form>
-    </section>
+        <!-- KPI Metrics Row -->
+        <section aria-label="Complaint Statistics" class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Total Complaints</span>
+              <span class="kpi-icon total" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+            <div class="kpi-meta">All logged civic reports</div>
+          </article>
 
-    <section id="track">
-        <h2>Track Your Complaint</h2>
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Pending Review</span>
+              <span class="kpi-icon pending" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="kpiPending">0</div>
+            <div class="kpi-meta" id="kpiPendingMeta">0% of total</div>
+          </article>
 
-        <input type="text"
-               id="searchComplaint"
-               placeholder="Enter Complaint ID">
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">In Progress</span>
+              <span class="kpi-icon progress" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="kpiProgress">0</div>
+            <div class="kpi-meta" id="kpiProgressMeta">0% of total</div>
+          </article>
 
-        <button onclick="trackComplaint()">
-            Track Complaint
-        </button>
+          <article class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Resolved</span>
+              <span class="kpi-icon resolved" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="kpiResolved">0</div>
+            <div class="kpi-meta" id="kpiResolvedMeta">0% resolution rate</div>
+          </article>
+        </section>
 
-        <div id="trackResult"></div>
-    </section>
+        <!-- Analytics Visualization Row -->
+        <section class="analytics-grid" aria-label="Analytics Breakdown">
+          <article class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3>Resolution Pipeline</h3>
+                <p class="panel-subtitle">Live status distribution across all complaints</p>
+              </div>
+              <span class="tag-chip" id="resolutionRateChip">0% Resolved</span>
+            </div>
 
-    <section id="admin">
-        <h2>Admin Dashboard</h2>
-        <div id="adminComplaints"></div>
-    </section>
+            <div class="distribution-bar" role="img" aria-label="Complaint status distribution bar">
+              <div class="bar-segment pending" id="barPending" style="width: 0%"></div>
+              <div class="bar-segment progress" id="barProgress" style="width: 0%"></div>
+              <div class="bar-segment resolved" id="barResolved" style="width: 0%"></div>
+            </div>
 
-    <section id="submittedComplaints">
-        <h2>Submitted Complaints</h2>
-        <div id="complaintList"></div>
-    </section>
+            <div class="legend-list">
+              <div class="legend-item">
+                <div class="legend-top"><span class="legend-swatch pending"></span>Pending</div>
+                <div class="legend-value" id="legendPending">0</div>
+              </div>
+              <div class="legend-item">
+                <div class="legend-top"><span class="legend-swatch progress"></span>In Progress</div>
+                <div class="legend-value" id="legendProgress">0</div>
+              </div>
+              <div class="legend-item">
+                <div class="legend-top"><span class="legend-swatch resolved"></span>Resolved</div>
+                <div class="legend-value" id="legendResolved">0</div>
+              </div>
+            </div>
+          </article>
 
-    <footer>
-        <p>© 2026 ComplainCare. All Rights Reserved.</p>
-    </footer>
+          <article class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3>Category Breakdown</h3>
+                <p class="panel-subtitle">Volume by issue department</p>
+              </div>
+            </div>
+            <div class="category-list" id="categoryBreakdown">
+              <p class="panel-subtitle">Loading category metrics...</p>
+            </div>
+          </article>
+        </section>
 
-    <script src="script.js"></script>
+        <!-- Submit & Track Row -->
+        <section class="forms-grid">
+          <!-- Submit Complaint Card -->
+          <article id="contact" class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3>Submit a New Complaint</h3>
+                <p class="panel-subtitle">Provide clear details so the right team can act quickly</p>
+              </div>
+            </div>
 
+            <form id="complaintForm">
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label for="complaintTitle">Complaint Title</label>
+                  <input type="text" id="complaintTitle" class="form-control" placeholder="e.g., Streetlight outage near Block C" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="reporterName">Your Name</label>
+                  <input type="text" id="reporterName" class="form-control" placeholder="Enter your full name" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="complaintCategory">Category</label>
+                  <select id="complaintCategory" class="form-control">
+                    <option value="Water & Sanitation">Water & Sanitation</option>
+                    <option value="Electricity & Lighting">Electricity & Lighting</option>
+                    <option value="Roads & Infrastructure">Roads & Infrastructure</option>
+                    <option value="Waste Management">Waste Management</option>
+                    <option value="Public Safety">Public Safety</option>
+                    <option value="General">General</option>
+                  </select>
+                </div>
+
+                <div class="form-group full">
+                  <label for="complaintPriority">Priority Level</label>
+                  <select id="complaintPriority" class="form-control">
+                    <option value="Medium">Medium â€” Standard response</option>
+                    <option value="High">High â€” Urgent community impact</option>
+                    <option value="Low">Low â€” Routine maintenance</option>
+                  </select>
+                </div>
+
+                <div class="form-group full">
+                  <label for="complaintDescription">Description</label>
+                  <textarea id="complaintDescription" class="form-control" placeholder="Describe the location, impact, and any helpful context..." required></textarea>
+                </div>
+
+                <div class="form-group full">
+                  <button type="submit" class="btn btn-primary">Submit Complaint</button>
+                </div>
+              </div>
+            </form>
+          </article>
+
+          <!-- Track Complaint Card -->
+          <article id="track" class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3>Track Complaint Status</h3>
+                <p class="panel-subtitle">Enter your Complaint ID (e.g., CMP-1796831657158)</p>
+              </div>
+            </div>
+
+            <div class="track-input-group">
+              <input type="text" id="searchComplaint" class="form-control" placeholder="Enter Complaint ID">
+              <button type="button" class="btn btn-primary" onclick="trackComplaint()">Track</button>
+            </div>
+
+            <div id="trackResult" class="track-result-box">
+              <div class="track-empty">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span>Enter a Complaint ID above to inspect its live progress timeline.</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Submitted Complaints Directory -->
+        <section id="submittedComplaints" class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>Submitted Complaints</h3>
+              <p class="panel-subtitle">Browse and filter community reports</p>
+            </div>
+            <span class="tag-chip" id="visibleCountChip">0 showing</span>
+          </div>
+
+          <div class="toolbar">
+            <div class="filter-pills" id="statusFilters" role="tablist" aria-label="Filter complaints by status">
+              <button type="button" class="filter-pill active" data-filter="All">All</button>
+              <button type="button" class="filter-pill" data-filter="Pending">Pending</button>
+              <button type="button" class="filter-pill" data-filter="In Progress">In Progress</button>
+              <button type="button" class="filter-pill" data-filter="Resolved">Resolved</button>
+            </div>
+          </div>
+
+          <div id="complaintList" class="cards-grid"></div>
+        </section>
+
+        <!-- Admin Console -->
+        <section id="admin" class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>Admin Console</h3>
+              <p class="panel-subtitle">Update complaint workflow statuses and manage records</p>
+            </div>
+          </div>
+          <div id="adminComplaints" class="cards-grid"></div>
+        </section>
+      </main>
+
+      <footer class="dashboard-footer">
+        <span>Â© 2026 ComplainCare â€” Community Complaint Management Dashboard</span>
+        <span>Built with Dark &amp; Light theme support</span>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="dashboard.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
+
